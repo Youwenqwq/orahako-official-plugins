@@ -10,7 +10,7 @@
   "requires": {
     "ysu.provider": "^1.0.0"
   },
-  "inject": ["ui", "slots", "router", "i18n", "storage", "provider", "session"],
+  "inject": ["ui", "router", "i18n", "storage", "provider", "session"],
   "description": "燕山大学图书馆共享空间座位预约（平面图与列表双视图）、研讨间预约、我的预约管理（暂离/续座/签离/取消）、信用记录与首页总览卡片。",
   "author": "Orahako"
 }

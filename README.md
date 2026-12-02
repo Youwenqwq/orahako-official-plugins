@@ -3,11 +3,12 @@
 Source, tests, and packaging for Orahako plugins. All
 plugins target **API v1** and restart their release lines at **1.0.0**.
 
-The public marketplace is served from
+The public marketplace index is maintained in
 [`orahako-community/plugin-registry`](https://github.com/orahako-community/plugin-registry)
-through GitHub Raw. This repository does not serve the marketplace index and
-GitHub Release asset URLs are not used as `zipUrl`: browser downloads require
-the CORS contract provided by GitHub Raw.
+and served via the Orahako EdgeOne API (with automatic fallback to GitHub Raw),
+while immutable plugin ZIPs are distributed from Cloudflare R2 and Registry
+GitHub Releases. This repository holds plugin source only and does not serve
+the marketplace index or host release ZIPs.
 
 ## Plugins
 
@@ -76,8 +77,8 @@ and prints its exact size and SHA-256.
 
 > **Never commit directly to `orahako-community/plugin-registry`'s `main` branch.**
 > All releases must go through tags in this repository so `release-plugin.yml`
-> can publish an immutable GitHub Release and automatically open a reviewed
-> ingest Pull Request in `orahako-community/plugin-registry`.
+> can validate the tag and dispatch a source-build release PR in
+> `orahako-community/plugin-registry`.
 
 Tags in this repository use `<plugin-id>@<version>` and must exactly match one
 manifest:
@@ -102,7 +103,9 @@ published registry entry; bump the plugin version for changed code.
 
 ## CI
 
-`.github/workflows/ci.yml` checks out the pinned submodule, installs both
-workspaces, runs all plugin tests, builds every ZIP, and uploads the artifacts.
-`.github/workflows/release-plugin.yml` runs only for matching tags and requests
-`contents: write`; CI requests only `contents: read`.
+`.github/workflows/ci.yml` installs dependencies, runs typecheck and all plugin
+tests, builds every ZIP, and uploads the artifacts.
+`.github/workflows/release-plugin.yml` runs for matching tags (or manual
+`workflow_dispatch`), validates the tag, and dispatches a source-build release
+event to `orahako-community/plugin-registry`; both workflows request only
+`contents: read`.

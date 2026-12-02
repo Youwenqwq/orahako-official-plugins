@@ -1,14 +1,9 @@
 import "@orahako/academic-sdk"
 import { Armchair, ClipboardList, DoorOpen } from "lucide-react"
-import { definePlugin, validatePluginManifest } from "@orahako/sdk"
+import { definePlugin, validatePluginManifest, type PagePullRefresh } from "@orahako/sdk"
 import { createLibrarySeatController } from "./controller"
 import { librarySeatDictionary, type LibrarySeatDictionary } from "./i18n"
 import manifest from "./manifest.json"
-import {
-  LibrarySeatHeaderAction,
-  type LibrarySeatHeaderActionInject,
-  type LibrarySeatHeaderActionProps,
-} from "./navigation"
 import { LibrarySeatsPage, type LibrarySeatsPageInject, type LibrarySeatsPageProps } from "./pages/index"
 import { LibraryMinePage, type LibraryMinePageInject, type LibraryMinePageProps } from "./pages/mine"
 import { LibraryRoomsPage, type LibraryRoomsPageInject, type LibraryRoomsPageProps } from "./pages/rooms"
@@ -31,8 +26,6 @@ export type {
   LibraryRoomsPageInject,
   LibraryRoomsPageProps,
   LibrarySeatDictionary,
-  LibrarySeatHeaderActionInject,
-  LibrarySeatHeaderActionProps,
   LibrarySeatPreferencesStoreInstance,
   LibrarySeatsPageInject,
   LibrarySeatsPageProps,
@@ -62,10 +55,10 @@ function createRefreshChannel() {
 
 export default definePlugin({
   manifest: validatePluginManifest(manifest),
-  inject: ["ui", "slots", "router", "i18n", "storage", "provider", "session"] as const,
+  inject: ["ui", "router", "i18n", "storage", "provider", "session"] as const,
   optionalInject: ["overview"] as const,
   apply(ctx) {
-    const { ui, slots, router, i18n, storage, provider, session } = ctx
+    const { ui, router, i18n, storage, provider, session } = ctx
     const overview = ctx.overview as OverviewServiceWithRefresh | undefined
 
     i18n.register(librarySeatDictionary)
@@ -81,7 +74,8 @@ export default definePlugin({
       prefsStore.dispose()
     })
 
-    // Page 1: Full-height interactive seat map (no pullRefresh to avoid map gesture conflicts)
+    // Page 1: Full-height interactive seat map (disable pull-to-refresh gesture to avoid map conflicts;
+    // host shell renders the unified top-bar refresh button on both mobile and desktop)
     ui.registerPage(
       {
         id: "index",
@@ -91,6 +85,10 @@ export default definePlugin({
         requiresProvider: true,
         dictionary: librarySeatDictionary,
         store: prefsStore,
+        pullRefresh: {
+          onRefresh: () => seatsRefresh.trigger(),
+          gesture: false,
+        } as PagePullRefresh,
         inject: (): LibrarySeatsPageInject => ({
           controller,
           registerRefresh: seatsRefresh.register,
@@ -176,33 +174,6 @@ export default definePlugin({
       scope: "plugin",
       order: 20,
     })
-
-    // Unified top-right refresh action in shell header
-    slots.inject("shell.header.actions", () =>
-      slots.register(
-        {
-          id: "library-seat-header-actions",
-          slot: "shell.header.actions",
-          dictionary: librarySeatDictionary,
-          inject: (): LibrarySeatHeaderActionInject => ({
-            hooks: {
-              location: router.current,
-            },
-            pluginId: LIBRARY_SEAT_PLUGIN_ID,
-            triggerRefresh: async (pageId: string) => {
-              if (pageId === "rooms") {
-                await roomsRefresh.trigger()
-              } else if (pageId === "mine") {
-                await mineRefresh.trigger()
-              } else {
-                await seatsRefresh.trigger()
-              }
-            },
-          }),
-        },
-        LibrarySeatHeaderAction
-      )
-    )
 
     // Full-width content-region overview status card (read-only status, no action buttons)
     overview?.registerWidget(
