@@ -91,10 +91,11 @@ git push origin orahako.skbird@1.0.1
 > **Note:** GitHub Actions does not trigger `on: push` workflows if more than 3 tags are pushed in a single `git push` command. Push release tags one by one (or at most 3 at a time); if a batch push was skipped, dispatch manually with `gh workflow run release-plugin.yml --ref <tag> -f tag=<tag>`.
 
 The tag workflow checks that the version is absent from the public registry,
-runs tests, builds the tagged plugin, creates a GitHub Release containing the
-ZIP and SHA-256, and dispatches `ingest-plugin.yml` in `orahako-community/plugin-registry`
-to open a Pull Request. After review and merge, clients receive the new index
-and ZIPs via jsDelivr (with automatic fallback to GitHub Raw).
+runs typecheck and tests, and dispatches `ingest-plugin.yml` in
+`orahako-community/plugin-registry` with `{ repository, tag, source_path }`.
+Registry CI builds the deterministic ZIP directly from the tagged source,
+verifies permissions and immutability, archives it to Registry Immutable
+Releases + R2, and updates the marketplace index.
 
 A published `<id>@<version>` is immutable. Never replace or edit an already
 published registry entry; bump the plugin version for changed code.

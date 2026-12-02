@@ -1,8 +1,9 @@
 name: Release Plugin
 
 # Tags are <plugin-id>@<version> and must exactly match one plugin manifest.
-# Releases preserve the build and checksum, then dispatch a `plugin-release`
-# event to orahako-community/plugin-registry to open a reviewed ingest PR.
+# Validates the tagged source and dispatches a `plugin-release` event to
+# orahako-community/plugin-registry, where Registry CI builds the deterministic
+# archive from source, publishes it to Immutable Releases + R2, and updates the index.
 on:
   push:
     tags:
@@ -25,7 +26,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
@@ -33,7 +34,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build, publish release, and notify registry
+    name: Validate tag and dispatch to registry
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -63,60 +64,13 @@ jobs:
           TARGET_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: node scripts/validate-release-tag.mjs "$TARGET_TAG"
 
-      - name: Build tagged plugin
-        env:
-          PLUGIN_ID: ${{ steps.release.outputs.plugin_id }}
-        run: node scripts/build-plugins.mjs "$PLUGIN_ID"
-
-      - name: Create GitHub Release
-        id: publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag }}
-          PLUGIN_ID: ${{ steps.release.outputs.plugin_id }}
-          VERSION: ${{ steps.release.outputs.version }}
-          ZIP: ${{ steps.release.outputs.zip }}
-          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
-        run: |
-          set -euo pipefail
-          test -f "$ZIP" || { echo "::error::Missing release artifact: $ZIP"; exit 1; }
-          SHA256=$(sha256sum "$ZIP" | awk '{print $1}')
-          ZIP_NAME=$(basename "$ZIP")
-          ZIP_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ZIP_NAME}"
-
-          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
-          echo "zip_url=${ZIP_URL}" >> "$GITHUB_OUTPUT"
-
-          cat > release-notes.md <<EOF
-          Release for \`${PLUGIN_ID}\` ${VERSION}, API v1.
-
-          Marketplace distribution is reviewed in
-          https://github.com/orahako-community/plugin-registry and served through GitHub Raw.
-
-          SHA-256: \`${SHA256}\`
-          EOF
-
-          if [ "$IS_DISPATCH" = "true" ]; then
-            gh release create "$TAG" "$ZIP" \
-              --target "$GITHUB_SHA" \
-              --title "$TAG" \
-              --notes-file release-notes.md
-          else
-            gh release create "$TAG" "$ZIP" \
-              --verify-tag \
-              --title "$TAG" \
-              --notes-file release-notes.md
-          fi
-
-      - name: Dispatch ingest PR in orahako-community/plugin-registry
+      - name: Dispatch source-build release in orahako-community/plugin-registry
         env:
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_DISPATCH_TOKEN }}
           PLUGIN_ID: ${{ steps.release.outputs.plugin_id }}
           VERSION: ${{ steps.release.outputs.version }}
           TAG: ${{ steps.release.outputs.tag }}
           SOURCE_PATH: ${{ steps.release.outputs.directory }}
-          ZIP_URL: ${{ steps.publish.outputs.zip_url }}
-          SHA256: ${{ steps.publish.outputs.sha256 }}
           CHANGELOG: ${{ github.event_name == 'workflow_dispatch' && inputs.changelog || '' }}
           PLATFORMS: ${{ github.event_name == 'workflow_dispatch' && inputs.platforms || '' }}
         run: |
@@ -135,8 +89,6 @@ jobs:
                 tag: process.env.TAG,
                 repository: process.env.GITHUB_REPOSITORY,
                 source_path: process.env.SOURCE_PATH,
-                zip_url: process.env.ZIP_URL,
-                sha256: process.env.SHA256,
                 changelog: process.env.CHANGELOG,
                 platforms: process.env.PLATFORMS,
               },
