@@ -1,6 +1,6 @@
 import "@orahako/academic-sdk"
 import { Armchair, ClipboardList, DoorOpen } from "lucide-react"
-import { definePlugin, validatePluginManifest, type PagePullRefresh } from "@orahako/sdk"
+import { definePlugin, validatePluginManifest } from "@orahako/sdk"
 import { createLibrarySeatController } from "./controller"
 import { librarySeatDictionary, type LibrarySeatDictionary } from "./i18n"
 import manifest from "./manifest.json"
@@ -88,7 +88,7 @@ export default definePlugin({
         pullRefresh: {
           onRefresh: () => seatsRefresh.trigger(),
           gesture: false,
-        } as PagePullRefresh,
+        },
         inject: (): LibrarySeatsPageInject => ({
           controller,
           registerRefresh: seatsRefresh.register,
