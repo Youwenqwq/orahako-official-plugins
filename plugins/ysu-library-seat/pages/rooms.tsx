@@ -553,7 +553,7 @@ export const LibraryRoomsPage: SlotComponent<LibraryRoomsPageProps> = (props) =>
                       }}
                       className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                         active
-                          ? "bg-foreground text-background"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-secondary/70 text-foreground hover:bg-secondary"
                       }`}
                     >
@@ -671,7 +671,7 @@ export const LibraryRoomsPage: SlotComponent<LibraryRoomsPageProps> = (props) =>
                       }}
                       className={`rounded-lg py-1.5 font-mono text-xs transition-colors ${
                         selected
-                          ? "bg-foreground font-medium text-background"
+                          ? "bg-primary font-medium text-primary-foreground"
                           : "bg-background/70 text-foreground hover:bg-background"
                       }`}
                     >
