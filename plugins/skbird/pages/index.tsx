@@ -489,7 +489,7 @@ export const SkbirdIndexPage: SlotComponent<SkbirdIndexPageProps> = (props) => {
                 className={cn(
                   "h-7 shrink-0 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors",
                   active
-                    ? "bg-foreground text-background"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-card text-muted-foreground ring-1 ring-border/60 hover:text-foreground"
                 )}
               >

@@ -194,7 +194,7 @@ export const LibrarySeatOverviewWidget: SlotComponent<LibrarySeatWidgetProps> = 
           <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div
               className={`h-full rounded-full transition-all ${
-                isWarning ? "bg-amber-400" : "bg-foreground"
+                isWarning ? "bg-amber-400" : "bg-primary"
               }`}
               style={{ width: `${percent}%` }}
             />
